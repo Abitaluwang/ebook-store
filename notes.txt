@@ -1,0 +1,20 @@
+author
+
+upload books 
+
+add new books
+
+book content- Edit book details (title, description, cover).
+Update book files if corrections are needed.
+
+ book cover image, 
+  book details,      
+
+  user
+manual carousel, book details,
+
+
+admin 
+
+Add/remove books or authors
+
