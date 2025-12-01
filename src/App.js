@@ -1,10 +1,9 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
 import Home from './pages/Home';
 import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
-import AuthorLogin from './pages/Author/AuthorLogin';
 import AuthorDashboard from './pages/Author/AuthorDashboard';
 import BookDetails from './pages/BookDetails/BookDetail';
 import BookReader from './pages/BookReader';
@@ -17,7 +16,7 @@ import PublicLayout from './layout/PublicLayout';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
-
+import Wishlist from './pages/Wishlist';
 export default function App() {
   return (
     <NotificationProvider>
@@ -35,7 +34,6 @@ export default function App() {
                 </PublicLayout>
               }
             />
-
             <Route
               path="/book/:id"
               element={
@@ -44,7 +42,6 @@ export default function App() {
                 </PublicLayout>
               }
             />
-
             <Route
               path="/book-reading/:id"
               element={
@@ -53,11 +50,39 @@ export default function App() {
                 </PublicLayout>
               }
             />
-
             <Route path="/login" element={<Login />} />
-            <Route path="/author/create-book" element={<CreateBook />} />
 
-            {/* ADMIN PROTECTED ROUTE */}
+            {/* BOOK LIST - ANY LOGGED IN USER */}
+            <Route
+              path="/books"
+              element={
+                <ProtectedRoute>
+                  <PublicLayout>
+                    <BookListPage />
+                  </PublicLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            {/* AUTHOR DASHBOARD */}
+            <Route
+              path="/author-dashboard"
+              element={
+                <ProtectedRoute role="author">
+                  <AuthorDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/author/create-book"
+              element={
+                <ProtectedRoute role="author">
+                  <CreateBook />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* ADMIN DASHBOARD */}
             <Route
               path="/admin/dashboard"
               element={
@@ -67,19 +92,10 @@ export default function App() {
               }
             />
 
-            <Route
-              path="/books"
-              element={
-                <PublicLayout>
-                  <BookListPage />
-                </PublicLayout>
-              }
-            />
-            {/* Author  */}
-            <Route path="/author-login" element={<AuthorLogin />} />
-            <Route path="/author-dashboard" element={<AuthorDashboard />} />
+            {/* wishlist */}
+            <Route path="/wishlist" element={<Wishlist />} />
 
-            {/* 404 PAGE */}
+            {/* 404 */}
             <Route path="*" element={<h1>404: Page Not Found</h1>} />
           </Routes>
         </AuthProvider>
