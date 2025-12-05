@@ -6,11 +6,11 @@ import { MdOutlineFavoriteBorder } from 'react-icons/md';
 
 export default function Navbar() {
   const { isLoggedIn, user, logout } = useAuth();
-  const { wishlist, clearWishlist } = useWishlist(); // ✅ get clearWishlist
+  const { wishlist, clearWishlist } = useWishlist();
 
   const handleLogout = () => {
-    logout(); // clear user & token
-    clearWishlist(); // clear wishlist
+    logout();
+    clearWishlist();
   };
 
   return (
@@ -25,13 +25,12 @@ export default function Navbar() {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+        {/* Wishlist Icon */}
         <Link
           to="/wishlist"
           style={{ position: 'relative', marginLeft: '20px' }}
         >
           <MdOutlineFavoriteBorder size={24} />
-
-          {/* badge */}
           <span
             style={{
               position: 'absolute',
@@ -48,6 +47,7 @@ export default function Navbar() {
           </span>
         </Link>
 
+        {/* Home */}
         <Link
           to="/"
           style={{ textDecoration: 'none', color: '#333', fontSize: '1rem' }}
@@ -55,15 +55,17 @@ export default function Navbar() {
           Home
         </Link>
 
-        {/* {isLoggedIn && (
+        {/* ⭐ NEW: Upload Books (only when logged in) */}
+        {isLoggedIn && (user?.role === 'author' || user?.role === 'admin') && (
           <Link
-            to="/books"
+            to="/upload-books"
             style={{ textDecoration: 'none', color: '#333', fontSize: '1rem' }}
           >
-            Browse Books
+            Upload Books
           </Link>
-        )} */}
+        )}
 
+        {/* Author Dashboard */}
         {isLoggedIn && user?.role === 'author' && (
           <Link
             to="/author-dashboard"
@@ -73,6 +75,7 @@ export default function Navbar() {
           </Link>
         )}
 
+        {/* Admin Dashboard */}
         {isLoggedIn && user?.role === 'admin' && (
           <Link
             to="/admin/dashboard"
@@ -82,9 +85,10 @@ export default function Navbar() {
           </Link>
         )}
 
+        {/* Login / Logout */}
         {isLoggedIn ? (
           <button
-            onClick={handleLogout} // ✅ call handleLogout
+            onClick={handleLogout}
             style={{
               padding: '6px 14px',
               background: '#1a73e8',

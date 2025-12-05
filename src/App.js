@@ -12,7 +12,7 @@ import CreateBook from './pages/Author/CreateBook';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoutes';
 import PublicLayout from './layout/PublicLayout';
-
+import UploadBooks from './pages/UploadBooks';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
@@ -63,6 +63,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/upload-books" element={<UploadBooks />} />
 
             {/* AUTHOR DASHBOARD */}
             <Route
