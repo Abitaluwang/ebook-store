@@ -57,23 +57,39 @@ export default function Navbar() {
 
         {/* ⭐ NEW: Upload Books (only when logged in) */}
         {isLoggedIn && (user?.role === 'author' || user?.role === 'admin') && (
-          <Link
-            to="/upload-books"
-            style={{ textDecoration: 'none', color: '#333', fontSize: '1rem' }}
-          >
-            Upload Books
-          </Link>
+          <>
+            <Link
+              to="/author/add-book"
+              style={{
+                textDecoration: 'none',
+                color: '#333',
+                fontSize: '1rem',
+              }}
+            >
+              Add Book
+            </Link>
+            <Link
+              to="/upload-books"
+              style={{
+                textDecoration: 'none',
+                color: '#333',
+                fontSize: '1rem',
+              }}
+            >
+              Upload Books
+            </Link>
+          </>
         )}
 
         {/* Author Dashboard */}
-        {isLoggedIn && user?.role === 'author' && (
+        {/* {isLoggedIn && user?.role === 'author' && (
           <Link
             to="/author-dashboard"
             style={{ textDecoration: 'none', color: '#333', fontSize: '1rem' }}
           >
             Author Dashboard
           </Link>
-        )}
+        )} */}
 
         {/* Admin Dashboard */}
         {isLoggedIn && user?.role === 'admin' && (

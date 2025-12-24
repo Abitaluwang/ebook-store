@@ -1,23 +1,32 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React from 'react';
+import { Form, Input, Button, Card, Alert } from 'antd';
+import { useNavigate } from 'react-router-dom';
+import api from '../api/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
-  const [name, setName] = useState('');
-  const [role, setRole] = useState('user');
+  const [error, setError] = React.useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
-    e.preventDefault();
-    if (!name) return alert('Please enter your name');
+  const onFinish = async (values) => {
+    setError('');
 
-    const fakeToken = btoa(
-      JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })
-    );
+    try {
+      const res = await api.post('/login', values);
 
-    login({ userData: { name, role }, jwtToken: fakeToken });
-    navigate('/books');
+      login(res.data);
+
+      if (res.data.role === 'admin') {
+        navigate('/admin/dashboard');
+      } else if (res.data.role === 'author') {
+        navigate('/author-dashboard');
+      } else {
+        navigate('/');
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Login failed');
+    }
   };
 
   return (
@@ -27,85 +36,46 @@ export default function Login() {
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        background: 'linear-gradient(135deg, #e8f1ff, #ffffff)',
-        padding: '1rem',
+        background: '#f5f5f5',
       }}
     >
-      <div
-        style={{
-          width: '380px',
-          padding: '2rem',
-          background: 'white',
-          borderRadius: '12px',
-          boxShadow: '0px 8px 25px rgba(0,0,0,0.2)',
-          textAlign: 'center',
-        }}
-      >
-        <h2 style={{ marginBottom: '1rem', fontSize: '1.8rem', color: '#333' }}>
-          Login
-        </h2>
+      <Card title="Login" style={{ width: 350 }}>
+        {error && (
+          <Alert
+            message={error}
+            type="error"
+            showIcon
+            style={{ marginBottom: 16 }}
+          />
+        )}
 
-        <form onSubmit={handleLogin} style={{ textAlign: 'left' }}>
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ fontWeight: 'bold' }}>Name:</label>
-            <input
-              type="text"
-              value={name}
-              placeholder="Enter your name"
-              onChange={(e) => setName(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '10px',
-                marginTop: '0.3rem',
-                borderRadius: '6px',
-                border: '1px solid #ccc',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{ fontWeight: 'bold' }}>Role:</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '10px',
-                marginTop: '0.3rem',
-                borderRadius: '6px',
-                border: '1px solid #ccc',
-                outline: 'none',
-              }}
-            >
-              <option value="user">User</option>
-              <option value="author">Author</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            style={{
-              width: '100%',
-              padding: '12px',
-              marginTop: '1rem',
-              borderRadius: '6px',
-              background: '#4b6cb7',
-              color: 'white',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '1rem',
-              transition: '0.3s',
-            }}
-            onMouseOver={(e) => (e.target.style.background = '#3959a3')}
-            onMouseOut={(e) => (e.target.style.background = '#4b6cb7')}
+        <Form layout="vertical" onFinish={onFinish}>
+          <Form.Item
+            label="Email"
+            name="email"
+            rules={[
+              { required: true, message: 'Please enter your email' },
+              { type: 'email', message: 'Invalid email format' },
+            ]}
           >
-            Login
-          </button>
-        </form>
-      </div>
+            <Input placeholder="Email" />
+          </Form.Item>
+
+          <Form.Item
+            label="Password"
+            name="password"
+            rules={[{ required: true, message: 'Please enter your password' }]}
+          >
+            <Input.Password placeholder="Password" />
+          </Form.Item>
+
+          <Form.Item>
+            <Button type="primary" htmlType="submit" block>
+              Login
+            </Button>
+          </Form.Item>
+        </Form>
+      </Card>
     </div>
   );
 }

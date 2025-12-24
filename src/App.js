@@ -19,6 +19,7 @@ import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import Wishlist from './pages/Wishlist';
 import 'antd/dist/reset.css';
 import BrowseBooks from './pages/BrowseBooks';
+import AddBookPage from './pages/AddBookPage';
 // import
 export default function App() {
   return (
@@ -84,6 +85,14 @@ export default function App() {
               element={
                 <ProtectedRoute role="author">
                   <CreateBook />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/author/add-book"
+              element={
+                <ProtectedRoute role="author">
+                  <AddBookPage />
                 </ProtectedRoute>
               }
             />
