@@ -1,118 +1,81 @@
+// src/components/Navbar.jsx
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { MdOutlineFavoriteBorder } from 'react-icons/md';
+import { Menu, Button, Badge } from 'antd';
 
 export default function Navbar() {
-  const { isLoggedIn, user, logout } = useAuth();
-  const { wishlist, clearWishlist } = useWishlist(); // ✅ get clearWishlist
+  const { auth, logout } = useAuth();
+  const { wishlist, clearWishlist } = useWishlist();
+  const navigate = useNavigate();
 
   const handleLogout = () => {
-    logout(); // clear user & token
-    clearWishlist(); // clear wishlist
+    logout();
+    clearWishlist();
+    navigate('/login'); // redirect to login after logout
   };
 
   return (
-    <nav
+    <div
       style={{
-        padding: '1rem 2rem',
-        borderBottom: '1px solid #ddd',
         display: 'flex',
-        justifyContent: 'flex-end',
+        justifyContent: 'space-between',
         alignItems: 'center',
-        background: '#ffffff',
+        padding: '0 2rem',
+        height: 64,
+        borderBottom: '1px solid #ddd',
+        background: '#fff',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-        <Link
-          to="/wishlist"
-          style={{ position: 'relative', marginLeft: '20px' }}
-        >
-          <MdOutlineFavoriteBorder size={24} />
+      {/* Logo / Home */}
+      <Link
+        to="/"
+        style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#1890ff' }}
+      >
+        MyBookStore
+      </Link>
 
-          {/* badge */}
-          <span
-            style={{
-              position: 'absolute',
-              top: '-8px',
-              right: '-8px',
-              background: 'red',
-              color: 'white',
-              borderRadius: '50%',
-              padding: '2px 6px',
-              fontSize: '12px',
-            }}
-          >
-            {wishlist.length}
-          </span>
-        </Link>
+      {/* Menu Links */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <Link to="/">Home</Link>
 
-        <Link
-          to="/"
-          style={{ textDecoration: 'none', color: '#333', fontSize: '1rem' }}
-        >
-          Home
-        </Link>
+        {/* Wishlist Icon */}
+        {/* <Link to="/wishlist" style={{ position: 'relative' }}>
+          <Badge count={wishlist.length} offset={[0, 0]}>
+            <MdOutlineFavoriteBorder size={24} />
+          </Badge>
+        </Link> */}
 
-        {/* {isLoggedIn && (
-          <Link
-            to="/books"
-            style={{ textDecoration: 'none', color: '#333', fontSize: '1rem' }}
-          >
-            Browse Books
-          </Link>
-        )} */}
-
-        {isLoggedIn && user?.role === 'author' && (
-          <Link
-            to="/author-dashboard"
-            style={{ textDecoration: 'none', color: '#333', fontSize: '1rem' }}
-          >
-            Author Dashboard
-          </Link>
+        {/* Author Links */}
+        {auth.token && auth.role === 'author' && (
+          <>
+            <Link to="/author/add-book">Add Book</Link>
+            <Link to="/author-dashboard">Author Dashboard</Link>
+          </>
         )}
 
-        {isLoggedIn && user?.role === 'admin' && (
-          <Link
-            to="/admin/dashboard"
-            style={{ textDecoration: 'none', color: '#333', fontSize: '1rem' }}
-          >
-            Admin Dashboard
-          </Link>
+        {/* Admin Links */}
+        {auth.token && auth.role === 'admin' && (
+          <>
+            <Link to="/admin/dashboard">Admin Dashboard</Link>
+            <Link to="/admin/review-books">Review Books</Link> {/* <-- added */}
+            {/* <Link to="/admin/stats">Admin Stats</Link> */}
+          </>
         )}
 
-        {isLoggedIn ? (
-          <button
-            onClick={handleLogout} // ✅ call handleLogout
-            style={{
-              padding: '6px 14px',
-              background: '#1a73e8',
-              border: 'none',
-              borderRadius: '5px',
-              color: 'white',
-              cursor: 'pointer',
-              fontSize: '0.95rem',
-            }}
-          >
+        {/* Login / Logout Button */}
+        {auth.token ? (
+          <Button type="primary" onClick={handleLogout}>
             Logout
-          </button>
+          </Button>
         ) : (
-          <Link
-            to="/login"
-            style={{
-              padding: '6px 14px',
-              background: '#1a73e8',
-              borderRadius: '5px',
-              color: 'white',
-              textDecoration: 'none',
-              fontSize: '0.95rem',
-            }}
-          >
-            Login
+          <Link to="/login">
+            <Button type="primary">Login</Button>
           </Link>
         )}
       </div>
-    </nav>
+    </div>
   );
 }

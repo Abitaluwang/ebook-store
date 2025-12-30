@@ -16,5 +16,16 @@ manual carousel, book details,
 
 admin 
 
-Add/remove books or authors
+ Add/remove books or authors
 
+
+
+
+ single page content must cms format
+ 
+
+ filter dropdown - 
+
+ admin - view button -> approved/reject -> filter  
+
+ reason for rejection,filter,

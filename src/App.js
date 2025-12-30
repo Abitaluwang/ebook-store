@@ -6,17 +6,23 @@ import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import AuthorDashboard from './pages/Author/AuthorDashboard';
 import BookDetails from './pages/BookDetails/BookDetail';
-import BookReader from './pages/BookReader';
+import BookReaderPage from './pages/BookReaderPage';
 import BookListPage from './pages/BookListing';
 import CreateBook from './pages/Author/CreateBook';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoutes';
 import PublicLayout from './layout/PublicLayout';
-
+import UploadBooks from './pages/UploadBooks';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import Wishlist from './pages/Wishlist';
+import 'antd/dist/reset.css';
+import BrowseBooks from './pages/BrowseBooks';
+import AddBookPage from './pages/AddBookPage';
+import AdminReviewQueue from './pages/AdminReviewQueue';
+import PublicBookListing from './pages/PublicBooks';
+// import
 export default function App() {
   return (
     <NotificationProvider>
@@ -43,32 +49,33 @@ export default function App() {
               }
             />
             <Route
-              path="/book-reading/:id"
+              path="/read/:id"
               element={
                 <PublicLayout>
-                  <BookReader />
+                  <BookReaderPage />
                 </PublicLayout>
               }
             />
+
             <Route path="/login" element={<Login />} />
 
             {/* BOOK LIST - ANY LOGGED IN USER */}
             <Route
               path="/books"
               element={
-                <ProtectedRoute>
-                  <PublicLayout>
-                    <BookListPage />
-                  </PublicLayout>
-                </ProtectedRoute>
+                <PublicLayout>
+                  <BookListPage />
+                </PublicLayout>
               }
             />
+            <Route path="/upload-books" element={<UploadBooks />} />
+            <Route path="/browse" element={<BrowseBooks />} />
 
             {/* AUTHOR DASHBOARD */}
             <Route
               path="/author-dashboard"
               element={
-                <ProtectedRoute role="author">
+                <ProtectedRoute allowedRoles={['author']}>
                   <AuthorDashboard />
                 </ProtectedRoute>
               }
@@ -81,16 +88,26 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/author/add-book"
+              element={
+                <ProtectedRoute role="author">
+                  <AddBookPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* ADMIN DASHBOARD */}
             <Route
               path="/admin/dashboard"
               element={
-                <ProtectedRoute role="admin">
+                <ProtectedRoute allowedRoles={['admin']}>
                   <AdminDashboard />
                 </ProtectedRoute>
               }
             />
+            <Route path="/browse" element={<PublicBookListing />} />
+            <Route path="/admin/review-books" element={<AdminReviewQueue />} />
 
             {/* wishlist */}
             <Route path="/wishlist" element={<Wishlist />} />

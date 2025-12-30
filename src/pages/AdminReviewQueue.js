@@ -1,82 +1,280 @@
-import React, { useState } from "react";
-import SubmissionCard from "./SubmissionCard";
+import React, { useEffect, useState } from 'react';
+import {
+  Table,
+  Tag,
+  Button,
+  message,
+  Spin,
+  Modal,
+  Typography,
+  Select,
+  Input,
+} from 'antd';
+import axios from 'axios';
 
-const dummySubmissions = [
-  { id: 1, title: "Book 1", author: "Author A", priority: "High" },
-  { id: 2, title: "Book 2", author: "Author B", priority: "Medium" },
-  { id: 3, title: "Book 3", author: "Author C", priority: "Low" },
-  { id: 4, title: "Book 4", author: "Author D", priority: "High" },
-  { id: 5, title: "Book 5", author: "Author E", priority: "Medium" },
-  // Add more as needed
-];
+const { Paragraph, Title } = Typography;
+const { Option } = Select;
+const { TextArea } = Input;
 
-const AdminReviewQueue = () => {
-  const [submissions, setSubmissions] = useState(dummySubmissions);
-  const [filter, setFilter] = useState("");
-  const [sort, setSort] = useState("id"); // default sort by id
-  const [page, setPage] = useState(1);
-  const perPage = 2;
+export default function AdminReviewQueue() {
+  const [books, setBooks] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // Apply filter
-  const filtered = submissions.filter(
-    (s) => !filter || s.priority.toLowerCase() === filter.toLowerCase()
-  );
+  // Modal state
+  const [viewBook, setViewBook] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Apply sorting
-  const sorted = [...filtered].sort((a, b) => {
-    if (sort === "title") return a.title.localeCompare(b.title);
-    if (sort === "priority") return a.priority.localeCompare(b.priority);
-    return a.id - b.id; // default by id
-  });
+  // Filter state
+  const [selectedStatuses, setSelectedStatuses] = useState([]);
 
-  // Pagination
-  const paginated = sorted.slice((page - 1) * perPage, page * perPage);
-  const totalPages = Math.ceil(sorted.length / perPage);
+  // Rejection reason
+  const [rejectReason, setRejectReason] = useState('');
+
+  // Fetch all books (pending + approved + rejected)
+  useEffect(() => {
+    const fetchBooks = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await axios.get(
+          'http://localhost:5000/api/books/admin/all',
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+
+        setBooks(res.data.data); // 🔹 updated backend response field
+      } catch (err) {
+        console.error(err);
+        message.error('Failed to load books');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBooks();
+  }, []);
+
+  // Approve book
+  const approveBook = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      await axios.patch(
+        `http://localhost:5000/api/books/${viewBook._id}/review`,
+        { action: 'approve' },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      message.success('Book approved ✅');
+
+      // Update status in table, keep book in list
+      setBooks((prev) =>
+        prev.map((b) =>
+          b._id === viewBook._id ? { ...b, status: 'APPROVED' } : b
+        )
+      );
+
+      closeModal();
+    } catch (err) {
+      message.error('Approval failed');
+    }
+  };
+
+  // Reject book
+  const rejectBook = async () => {
+    if (!rejectReason) {
+      message.warning('Please enter rejection reason');
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      await axios.patch(
+        `http://localhost:5000/api/books/${viewBook._id}/review`,
+        { action: 'reject', rejectionReason: rejectReason },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      message.success('Book rejected ❌');
+
+      // Update status in table, keep book in list
+      setBooks((prev) =>
+        prev.map((b) =>
+          b._id === viewBook._id
+            ? { ...b, status: 'REJECTED', rejectionReason: rejectReason }
+            : b
+        )
+      );
+
+      closeModal();
+    } catch (err) {
+      message.error('Rejection failed');
+    }
+  };
+
+  const openModal = (book) => {
+    setViewBook(book);
+    setRejectReason('');
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setViewBook(null);
+    setRejectReason('');
+  };
+
+  // Show pending by default if no filter is selected
+  const filteredBooks =
+    selectedStatuses.length === 0
+      ? books.filter((b) => b.status === 'PENDING_REVIEW') // default pending
+      : books.filter((b) => selectedStatuses.includes(b.status));
+
+  if (loading) return <Spin size="large" />;
+
+  const columns = [
+    { title: 'Title', dataIndex: 'title' },
+    {
+      title: 'Author',
+      dataIndex: 'author',
+      render: (author) => author?.name || 'Unknown',
+    },
+    {
+      title: 'Price',
+      dataIndex: 'price',
+      render: (price) => `$${price}`,
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      render: (status) => (
+        <Tag
+          color={
+            status === 'APPROVED'
+              ? 'green'
+              : status === 'REJECTED'
+              ? 'red'
+              : 'orange'
+          }
+        >
+          {status}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Action',
+      render: (_, record) => (
+        <Button type="primary" onClick={() => openModal(record)}>
+          View
+        </Button>
+      ),
+    },
+  ];
 
   return (
-    <div style={{ padding: 20, maxWidth: 800, margin: "0 auto" }}>
-      <h2>Admin Review Queue</h2>
-
-      {/* Filter & Sort */}
-      <div style={{ display: "flex", gap: 10, marginBottom: 15 }}>
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="">All Priorities</option>
-          <option value="High">High</option>
-          <option value="Medium">Medium</option>
-          <option value="Low">Low</option>
-        </select>
-
-        <select value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option value="id">Sort by ID</option>
-          <option value="title">Sort by Title</option>
-          <option value="priority">Sort by Priority</option>
-        </select>
-      </div>
-
-      {/* Submissions List */}
-      <div>
-        {paginated.map((submission) => (
-          <SubmissionCard key={submission.id} submission={submission} />
-        ))}
-      </div>
-
-      {/* Pagination */}
-      <div style={{ marginTop: 15 }}>
-        <button onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page === 1}>
-          Previous
-        </button>
-        <span style={{ margin: "0 10px" }}>
-          Page {page} / {totalPages}
-        </span>
-        <button
-          onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-          disabled={page === totalPages}
+    <>
+      {/* Multi-select filter */}
+      <div style={{ marginBottom: 16 }}>
+        <Select
+          mode="multiple"
+          allowClear
+          placeholder="Filter by status"
+          style={{ width: 300 }}
+          onChange={setSelectedStatuses}
         >
-          Next
-        </button>
+          <Option value="PENDING_REVIEW">Pending</Option>
+          <Option value="APPROVED">Approved</Option>
+          <Option value="REJECTED">Rejected</Option>
+          <Option value="PUBLISHED">Published</Option>
+        </Select>
       </div>
-    </div>
-  );
-};
 
-export default AdminReviewQueue;
+      {/* Book table */}
+      <Table
+        columns={columns}
+        dataSource={filteredBooks}
+        rowKey="_id"
+        pagination={false}
+      />
+
+      {/* Modal */}
+      <Modal
+        open={isModalOpen}
+        onCancel={closeModal}
+        width={900}
+        title={viewBook?.title}
+        footer={[
+          <Button key="close" onClick={closeModal}>
+            Close
+          </Button>,
+          viewBook?.status === 'PENDING_REVIEW' && (
+            <Button key="reject" danger onClick={rejectBook}>
+              Reject
+            </Button>
+          ),
+          viewBook?.status === 'PENDING_REVIEW' && (
+            <Button key="approve" type="primary" onClick={approveBook}>
+              Approve
+            </Button>
+          ),
+        ]}
+      >
+        {viewBook && (
+          <>
+            <Paragraph>
+              <strong>Author:</strong> {viewBook.author?.name || 'Unknown'}
+            </Paragraph>
+
+            <Paragraph>
+              <strong>Price:</strong> ₹{viewBook.price}
+            </Paragraph>
+
+            <Paragraph>
+              <strong>Description:</strong> {viewBook.description}
+            </Paragraph>
+
+            <Title level={5}>Book Pages</Title>
+
+            {viewBook.pages?.length > 0 ? (
+              viewBook.pages.map((page) => (
+                <div
+                  key={page.pageNumber}
+                  style={{
+                    marginBottom: 16,
+                    padding: 16,
+                    border: '1px solid #ddd',
+                    borderRadius: 8,
+                    background: '#fafafa',
+                  }}
+                >
+                  <strong>Page {page.pageNumber}</strong>
+                  <div
+                    dangerouslySetInnerHTML={{
+                      __html: page.content,
+                    }}
+                  />
+                </div>
+              ))
+            ) : (
+              <Paragraph>No page content available</Paragraph>
+            )}
+
+            {/* Rejection reason input */}
+            {viewBook.status === 'PENDING_REVIEW' && (
+              <>
+                <Title level={5}>Rejection Reason</Title>
+                <TextArea
+                  rows={3}
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="Enter rejection reason"
+                />
+              </>
+            )}
+          </>
+        )}
+      </Modal>
+    </>
+  );
+}
+
+

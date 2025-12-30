@@ -1,35 +1,51 @@
-import{ useEffect, useState }from "react";
-import { createContext } from "react-router-dom";
-import { getPublicBooks } from "../services/BookService";
+import { createContext, useContext, useEffect, useState } from 'react';
 
+const BooksContext = createContext(null);
 
-const BooksContext= createContext()
+export function BooksProvider({ children }) {
+  const [books, setBooks] = useState([]);
 
-export function BooksProvider({children}){
-    const[books,setBooks]= useState([])
-    const[refresh,setRefresh]=useState(false)
+  // ✅ Load books from localStorage
+  useEffect(() => {
+    const storedBooks = JSON.parse(localStorage.getItem('authorBooks')) || [];
+    setBooks(storedBooks);
+  }, []);
 
-    const fetchBooks = async()=>{
-        try{
-            const response = await getPublicBooks()
-            setBooks(response.data);
+  // ✅ Update status (Admin approve/reject)
+  const updateBookStatus = (index, status) => {
+    const updatedBooks = [...books];
+    updatedBooks[index] = {
+      ...updatedBooks[index],
+      status,
+    };
 
-        } catch(error){
-            console.error("Failed to fetch books",error)
-        }
+    setBooks(updatedBooks);
+    localStorage.setItem('authorBooks', JSON.stringify(updatedBooks));
+  };
 
-    }
-    useEffect(()=>{
-        fetchBooks()
-    },[refresh])
+  const publishBook = (index) => {
+    const updatedBooks = [...books];
+    updatedBooks[index] = {
+      ...updatedBooks[index],
+      status: 'PUBLISHED',
+      publishedAt: new Date().toISOString(),
+    };
 
-    const reloadBooks =()=>setRefresh(prev=>!prev)
+    setBooks(updatedBooks);
+    localStorage.setItem('authorBooks', JSON.stringify(updatedBooks));
+  };
 
-  return(
-    <BooksContext.Provider value={{books,fetchBooks,reloadBooks}}>
-        {children}
+  return (
+    <BooksContext.Provider value={{ books, updateBookStatus, publishBook }}>
+      {children}
     </BooksContext.Provider>
-  )
+  );
 }
 
-export const useBooks =()=> useContext(BooksContext)
+export const useBooks = () => {
+  const ctx = useContext(BooksContext);
+  if (!ctx) {
+    throw new Error('useBooks must be used inside BooksProvider');
+  }
+  return ctx;
+};
