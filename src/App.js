@@ -20,6 +20,8 @@ import Wishlist from './pages/Wishlist';
 import 'antd/dist/reset.css';
 import BrowseBooks from './pages/BrowseBooks';
 import AddBookPage from './pages/AddBookPage';
+import AdminReviewQueue from './pages/AdminReviewQueue';
+import PublicBookListing from './pages/PublicBooks';
 // import
 export default function App() {
   return (
@@ -61,11 +63,9 @@ export default function App() {
             <Route
               path="/books"
               element={
-                <ProtectedRoute>
-                  <PublicLayout>
-                    <BookListPage />
-                  </PublicLayout>
-                </ProtectedRoute>
+                <PublicLayout>
+                  <BookListPage />
+                </PublicLayout>
               }
             />
             <Route path="/upload-books" element={<UploadBooks />} />
@@ -75,7 +75,7 @@ export default function App() {
             <Route
               path="/author-dashboard"
               element={
-                <ProtectedRoute role="author">
+                <ProtectedRoute allowedRoles={['author']}>
                   <AuthorDashboard />
                 </ProtectedRoute>
               }
@@ -101,11 +101,13 @@ export default function App() {
             <Route
               path="/admin/dashboard"
               element={
-                <ProtectedRoute role="admin">
+                <ProtectedRoute allowedRoles={['admin']}>
                   <AdminDashboard />
                 </ProtectedRoute>
               }
             />
+            <Route path="/browse" element={<PublicBookListing />} />
+            <Route path="/admin/review-books" element={<AdminReviewQueue />} />
 
             {/* wishlist */}
             <Route path="/wishlist" element={<Wishlist />} />

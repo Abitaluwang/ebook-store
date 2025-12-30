@@ -9,10 +9,9 @@ export default function BookCard({ book, onViewDetails }) {
         boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
         width: '23%',
         minWidth: '200px',
-        position: 'relative',
         textAlign: 'center',
         overflow: 'hidden',
-        // cursor: 'pointer',
+        margin: '10px',
       }}
     >
       {/* Book image */}
@@ -43,11 +42,7 @@ export default function BookCard({ book, onViewDetails }) {
 
         <button
           style={{
-            pointerEvents: 'auto',
-
-            position: 'relative',
-            zIndex: 10,
-            padding: '8px 14px',
+            padding: '10px 15px',
             borderRadius: '8px',
             background: '#43a546ff',
             color: '#fff',
@@ -64,3 +59,4 @@ export default function BookCard({ book, onViewDetails }) {
     </div>
   );
 }
+

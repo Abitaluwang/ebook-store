@@ -5,10 +5,11 @@ import SubmissionHistory from "../components/SubmissionHistory";
 export default function SubmissionPage() {
   // Example book data (you will replace with real data later)
   const book = {
-    title: "My Book Title",
-    description: "This is a sample description",
-    cover: "",
-    pages: ["Page 1 text...", "Page 2 text..."],
+    title: 'My Book Title',
+    description: 'This is a sample description',
+    cover: 'https://picsum.photos/300/450',
+
+    pages: ['Page 1 text...', 'Page 2 text...'],
   };
 
   const [status, setStatus] = useState("Draft");

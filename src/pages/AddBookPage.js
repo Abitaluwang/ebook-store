@@ -1,126 +1,204 @@
 import React, { useState } from 'react';
-import { Form, Input, InputNumber, Button, Card, message } from 'antd';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import api from '../api/api';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
+import axios from 'axios';
+import {
+  Form,
+  Input,
+  Button,
+  InputNumber,
+  Typography,
+  Divider,
+  Space,
+  message as antdMessage,
+} from 'antd';
+import TipTapEditor from '../components/TipTapEditor';
 
-// Component for a single page editor
-function PageEditor({ page, updateContent }) {
-  const editor = useEditor({
-    extensions: [StarterKit],
-    content: page.content || '',
-    onUpdate({ editor }) {
-      updateContent(page.id, editor.getHTML());
-    },
-  });
-
-  return <EditorContent editor={editor} />;
-}
+const { Title, Text } = Typography;
 
 export default function AddBookPage() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [price, setPrice] = useState('');
+  const [isbn, setIsbn] = useState('');
+  const [coverImage, setCoverImage] = useState(
+    'https://via.placeholder.com/150'
+  );
+  const [userId, setUserId] = useState('');
+  const [author, setAuthor] = useState('');
+  const [pages, setPages] = useState([{ pageNumber: 1, content: '' }]);
 
-  const [pages, setPages] = useState([{ id: 1, content: '' }]);
-
-  const addPage = () => {
-    setPages([...pages, { id: pages.length + 1, content: '' }]);
+  // Update page content
+  const updatePageContent = (index, html) => {
+    const updatedPages = [...pages];
+    updatedPages[index].content = html;
+    setPages(updatedPages);
   };
 
-  const removePage = (id) => {
-    setPages(pages.filter((p) => p.id !== id));
+  // Add new page
+  const addNewPage = () => {
+    setPages([...pages, { pageNumber: pages.length + 1, content: '' }]);
   };
 
-  const updatePageContent = (id, content) => {
-    setPages((prev) => prev.map((p) => (p.id === id ? { ...p, content } : p)));
-  };
+  // Save book
+  const handleSaveBook = async () => {
+    if (
+      !title ||
+      !description ||
+      !price ||
+      !isbn ||
+      !coverImage ||
+      !userId ||
+      !author
+    ) {
+      antdMessage.error('Please fill all required fields.');
+      return;
+    }
 
-  const onFinish = async (values) => {
     try {
-      await api.post('/books', {
-        title: values.title,
-        isbn: values.isbn,
-        author: user?.firstName + ' ' + user?.lastName,
-        userId: user?._id,
-        price: values.price,
-        description: values.description,
+      const token = localStorage.getItem('token');
+
+      // 1️⃣ Save book to backend
+      const newBookData = {
+        title,
+        description,
+        price: Number(price),
+        isbn,
+        coverImage,
+        userId,
+        author,
+        metadata: {
+          pages: pages.length,
+          publishedYear: 2025,
+          language: 'English',
+        },
+        pageCount: pages.length,
         pages,
-        status: 'DRAFT',
+        genre: ['Fiction'],
+      };
+
+      await axios.post('http://localhost:5000/api/books', newBookData, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      message.success('Book saved as draft');
-      navigate('/author-dashboard');
-    } catch (err) {
-      console.error(err);
-      message.error('Failed to save book');
+
+      antdMessage.success('✅ Book saved successfully!');
+
+      // 2️⃣ Save book to localStorage for Author Dashboard
+      const savedBooks = JSON.parse(localStorage.getItem('authorBooks')) || [];
+      savedBooks.push({
+        title: newBookData.title,
+        price: newBookData.price,
+        status: 'DRAFT', // default status
+        createdAt: new Date().toISOString(),
+      });
+      localStorage.setItem('authorBooks', JSON.stringify(savedBooks));
+
+      // 3️⃣ Reset form if needed (optional)
+      // setTitle(''); setDescription(''); etc.
+    } catch (error) {
+      if (error.response) {
+        antdMessage.error(`❌ Server Error: ${error.response.data.message}`);
+      } else {
+        antdMessage.error('❌ Network error: Cannot connect to server');
+      }
     }
   };
 
+  // 💾 Save Draft
+  // const saveDraft = async () => {
+  //   setStatus('DRAFT');
+  //   await handleSaveBook();
+  // };
+
+  // 📤 Submit for Review
+  // const submitForReview = async () => {
+  //   setStatus('PENDING_REVIEW');
+  //   await handleSaveBook();
+  // };
   return (
-    <Card title="Add New Book" style={{ maxWidth: 800, margin: '40px auto' }}>
-      <Form layout="vertical" onFinish={onFinish}>
-        <Form.Item
-          label="Title"
-          name="title"
-          rules={[{ required: true, message: 'Please enter book title' }]}
-        >
-          <Input placeholder="Book title" />
+    <div
+      style={{
+        maxWidth: 900,
+        margin: '0 auto',
+        padding: 24,
+        background: '#f0f2f5',
+        borderRadius: 12,
+      }}
+    >
+      <Title level={2}>📚 Add New Book</Title>
+
+      <Form layout="vertical">
+        <Form.Item label="Title" required>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} />
         </Form.Item>
 
-        <Form.Item
-          label="ISBN"
-          name="isbn"
-          rules={[{ required: true, message: 'Please enter ISBN' }]}
-        >
-          <Input placeholder="ISBN number" />
+        <Form.Item label="Description" required>
+          <Input.TextArea
+            rows={4}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
         </Form.Item>
 
-        <Form.Item
-          label="Price"
-          name="price"
-          rules={[{ required: true, message: 'Please enter price' }]}
-        >
-          <InputNumber min={0} style={{ width: '100%' }} placeholder="Price" />
+        <Form.Item label="Author" required>
+          <Input value={author} onChange={(e) => setAuthor(e.target.value)} />
         </Form.Item>
 
-        <Form.Item
-          label="Description"
-          name="description"
-          rules={[{ required: true, message: 'Please enter description' }]}
-        >
-          <Input.TextArea rows={4} placeholder="Brief description" />
+        <Form.Item label="Price" required>
+          <InputNumber
+            min={0}
+            style={{ width: '100%' }}
+            value={price}
+            onChange={(val) => setPrice(val)}
+          />
         </Form.Item>
 
-        <div>
-          <h3>Pages</h3>
-          {pages.map((p, index) => (
-            <div
-              key={p.id}
-              style={{
-                marginBottom: 20,
-                border: '1px solid #eee',
-                padding: 10,
-              }}
-            >
-              <h4>Page {index + 1}</h4>
-              <PageEditor page={p} updateContent={updatePageContent} />
-              <Button type="link" danger onClick={() => removePage(p.id)}>
-                Remove Page
-              </Button>
-            </div>
-          ))}
-          <Button type="dashed" onClick={addPage} style={{ marginBottom: 20 }}>
-            + Add Page
-          </Button>
-        </div>
+        <Form.Item label="ISBN" required>
+          <Input value={isbn} onChange={(e) => setIsbn(e.target.value)} />
+        </Form.Item>
+
+        <Form.Item label="Cover Image URL" required>
+          <Input
+            value={coverImage}
+            onChange={(e) => setCoverImage(e.target.value)}
+          />
+        </Form.Item>
+
+        <Form.Item label="User ID" required>
+          <Input value={userId} onChange={(e) => setUserId(e.target.value)} />
+        </Form.Item>
+
+        <Divider titlePlacement="left">Add Book</Divider>
+
+        {pages.map((page, index) => (
+          <div
+            key={page.pageNumber}
+            style={{
+              marginBottom: 24,
+              padding: 16,
+              background: '#fff',
+              borderRadius: 8,
+              border: '1px solid #ddd',
+            }}
+          >
+            <Title level={4}>Page {page.pageNumber}</Title>
+            <TipTapEditor
+              content={page.content}
+              onChange={(html) => updatePageContent(index, html)}
+            />
+          </div>
+        ))}
 
         <Form.Item>
-          <Button type="primary" htmlType="submit" block>
-            Save Draft
-          </Button>
+          <Space>
+            <Button type="dashed" onClick={addNewPage}>
+              ➕ Add Page
+            </Button>
+
+            <Button type="primary" onClick={handleSaveBook}>
+              Save Book
+            </Button>
+          </Space>
         </Form.Item>
       </Form>
-    </Card>
+    </div>
   );
 }

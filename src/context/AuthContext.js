@@ -1,50 +1,45 @@
-import { createContext, useState, useContext } from 'react';
+// src/context/AuthContext.js
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext();
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem('user');
-      return savedUser ? JSON.parse(savedUser) : null;
-    } catch {
-      localStorage.removeItem('user');
-      return null;
-    }
+export const AuthProvider = ({ children }) => {
+  const [auth, setAuth] = useState({
+    token: null,
+    role: null,
+    userId: null,
   });
 
-  const [token, setToken] = useState(
-    () => localStorage.getItem('token') || null
-  );
+  // Load auth from localStorage on mount
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+    const userId = localStorage.getItem('userId');
 
-  const login = (data) => {
-    const userData = {
-      id: data.userId,
-      role: data.role,
-    };
+    if (token && role && userId) {
+      setAuth({ token, role, userId });
+    }
+  }, []);
 
-    setUser(userData);
-    setToken(data.token);
-
-    localStorage.setItem('user', JSON.stringify(userData));
-    localStorage.setItem('token', data.token);
+  const login = ({ token, role, userId }) => {
+    localStorage.setItem('token', token);
+    localStorage.setItem('role', role);
+    localStorage.setItem('userId', userId);
+    setAuth({ token, role, userId });
   };
 
   const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('user');
     localStorage.removeItem('token');
+    localStorage.removeItem('role');
+    localStorage.removeItem('userId');
+    setAuth({ token: null, role: null, userId: null });
   };
 
-  const isLoggedIn = !!user;
-
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, isLoggedIn }}>
+    <AuthContext.Provider value={{ auth, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
-}
+};
 
 export const useAuth = () => useContext(AuthContext);
-export default AuthContext;
