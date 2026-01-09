@@ -6,17 +6,20 @@ import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import AuthorDashboard from './pages/Author/AuthorDashboard';
 import BookDetails from './pages/BookDetails/BookDetail';
-import BookReader from './pages/BookReader';
+import BookReaderPage from './pages/BookReaderPage';
 import BookListPage from './pages/BookListing';
 import CreateBook from './pages/Author/CreateBook';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoutes';
 import PublicLayout from './layout/PublicLayout';
-
+import UploadBooks from './pages/UploadBooks';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import Wishlist from './pages/Wishlist';
+import 'antd/dist/reset.css';
+import BrowseBooks from './pages/BrowseBooks';
+// import
 export default function App() {
   return (
     <NotificationProvider>
@@ -43,13 +46,14 @@ export default function App() {
               }
             />
             <Route
-              path="/book-reading/:id"
+              path="/read/:id"
               element={
                 <PublicLayout>
-                  <BookReader />
+                  <BookReaderPage />
                 </PublicLayout>
               }
             />
+
             <Route path="/login" element={<Login />} />
 
             {/* BOOK LIST - ANY LOGGED IN USER */}
@@ -63,6 +67,8 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/upload-books" element={<UploadBooks />} />
+            <Route path="/browse" element={<BrowseBooks />} />
 
             {/* AUTHOR DASHBOARD */}
             <Route

@@ -4,40 +4,56 @@ import NavigationControls from "../components/BookReader/NavigationControl";
 import ProgressBar from "../components/BookReader/ProgressBar";
 import BackButton from "../components/BookReader/BackButton";
 
-export default function BookReader({ pages, bookId }) {
+export default function BookReader({ pages = [], bookId }) {
+  const totalPages = Array.isArray(pages) ? pages.length : 0;
   const [pageIndex, setPageIndex] = useState(0);
 
-  // Load bookmark
+  // Load bookmark (always defined, even if totalPages = 0)
   useEffect(() => {
     const saved = localStorage.getItem(`bookmark-${bookId}`);
-    if (saved) setPageIndex(Number(saved));
-  }, [bookId]);
+    if (saved && !isNaN(saved) && saved < totalPages) {
+      setPageIndex(Number(saved));
+    }
+  }, [bookId, totalPages]);
 
   // Save bookmark
   useEffect(() => {
-    localStorage.setItem(`bookmark-${bookId}`, pageIndex);
-  }, [pageIndex, bookId]);
+    if (totalPages > 0) {
+      localStorage.setItem(`bookmark-${bookId}`, pageIndex);
+    }
+  }, [pageIndex, bookId, totalPages]);
 
   // Keyboard controls
   useEffect(() => {
-    const handleKey = e => {
-      if (e.key === "ArrowRight") nextPage();
-      if (e.key === "ArrowLeft") prevPage();
+    const handleKey = (e) => {
+      if (e.key === 'ArrowRight') nextPage();
+      if (e.key === 'ArrowLeft') prevPage();
     };
 
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
   }, []);
 
   const nextPage = () => {
-    setPageIndex(i => Math.min(i + 1, pages.length - 1));
+    setPageIndex((i) => Math.min(i + 1, totalPages - 1));
   };
 
   const prevPage = () => {
-    setPageIndex(i => Math.max(i - 1, 0));
+    setPageIndex((i) => Math.max(i - 1, 0));
   };
 
-  const progress = ((pageIndex + 1) / pages.length) * 100;
+  const progress = totalPages > 0 ? ((pageIndex + 1) / totalPages) * 100 : 0;
+
+  // ❗ CONDITIONAL RENDERING IS ALLOWED (NOT hooks)
+  if (totalPages === 0) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <h2>⚠ No pages available</h2>
+        <p>This book does not have any readable pages yet.</p>
+        <BackButton bookId={bookId} />
+      </div>
+    );
+  }
 
   return (
     <div style={styles.container}>
@@ -47,7 +63,7 @@ export default function BookReader({ pages, bookId }) {
 
       <NavigationControls
         pageIndex={pageIndex}
-        totalPages={pages.length}
+        totalPages={totalPages}
         onNext={nextPage}
         onPrev={prevPage}
       />
@@ -59,8 +75,8 @@ export default function BookReader({ pages, bookId }) {
 
 const styles = {
   container: {
-    maxWidth: "800px",
-    margin: "0 auto",
-    padding: "20px"
-  }
+    maxWidth: '800px',
+    margin: '0 auto',
+    padding: '20px',
+  },
 };

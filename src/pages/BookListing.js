@@ -1,87 +1,85 @@
-import { useEffect, useState } from "react";
-import BookCard from "../components/BookCard";
-import SearchBar from "../components/SearchBar";
-import FilterDropdown from "../components/FilterDropdown";
-import SortDropdown from "../components/SortDropdown";
-import Pagination from "../components/Pagination";
-import { booksData } from "../Data/BookData";
-export default function BookListPage() {
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import BookCard from '../components/BookCard';
+import SearchBar from '../components/SearchBar';
+import FilterDropdown from '../components/FilterDropdown';
+import SortDropdown from '../components/SortDropdown';
+import Pagination from '../components/Pagination';
+
+export default function BookListing() {
+  const navigate = useNavigate();
+
   const [books, setBooks] = useState([]);
-  const [filteredBooks, setFilteredBooks] = useState([]);
-
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("");
-  const [sort, setSort] = useState("");
-  const [page, setPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortOrder, setSortOrder] = useState('default');
 
-  const booksPerPage = 6;
-
- useEffect(() => {
-  setLoading(true);
-  setBooks(booksData);
-  setFilteredBooks(booksData);
-  setLoading(false);
-}, []);
-
+  const [currentPage, setCurrentPage] = useState(1);
+  const [booksPerPage] = useState(8);
 
   useEffect(() => {
-    let result = [...books];
+    fetch('/api/books')
+      .then((res) => res.json())
+      .then((data) => {
+        setBooks(data.data || []);
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(err.message);
+        setLoading(false);
+      });
+  }, []);
 
-    if (search.trim()) {
-      result = result.filter((b) =>
-        b.title.toLowerCase().includes(search.toLowerCase())
-      );
-    }
+  const filteredBooks = books
+    .filter((b) =>
+      selectedCategory === 'all' ? true : b.category === selectedCategory
+    )
+    .filter((b) => b.title.toLowerCase().includes(searchQuery.toLowerCase()));
 
-    if (filter) {
-      result = result.filter((b) => b.category === filter);
-    }
-
-    if (sort === "price-low") {
-      result.sort((a, b) => a.price - b.price);
-    } else if (sort === "price-high") {
-      result.sort((a, b) => b.price - a.price);
-    }
-
-    setFilteredBooks(result);
-    setPage(1);
-  }, [search, filter, sort, books]);
-
-  const startIndex = (page - 1) * booksPerPage;
-  const visibleBooks = filteredBooks.slice(startIndex, startIndex + booksPerPage);
+  const indexOfLast = currentPage * booksPerPage;
+  const indexOfFirst = indexOfLast - booksPerPage;
+  const currentBooks = filteredBooks.slice(indexOfFirst, indexOfLast);
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>Book Discovery</h2>
+    <div
+      style={{
+        padding: '30px 50px',
+        background: '#F7F8FA',
+        minHeight: '100vh',
+      }}
+    >
+      <h1 style={{ textAlign: 'center', marginBottom: '30px' }}>
+        Explore Books
+      </h1>
 
-      <SearchBar value={search} onChange={setSearch} />
-      <FilterDropdown value={filter} onChange={setFilter} />
-      <SortDropdown value={sort} onChange={setSort} />
-
-      {loading && <p>Loading books...</p>}
-
-      {!loading && filteredBooks.length === 0 && <p>No books found.</p>}
-
+      {/* THE GRID */}
       <div
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: "20px",
-          marginTop: "20px",
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+          gap: '25px',
         }}
       >
-        {visibleBooks.map((book) => (
-          <BookCard key={book.id} book={book} />
+        {currentBooks.map((book) => (
+          <BookCard
+            key={book._id}
+            book={book}
+            onViewDetails={() => navigate(`/book-details/${book._id}`)}
+          />
         ))}
       </div>
 
-      <Pagination
-        current={page}
-        total={Math.ceil(filteredBooks.length / booksPerPage)}
-        onChange={setPage}
-      />
+      <div style={{ marginTop: '40px', textAlign: 'center' }}>
+        <Pagination
+          totalItems={filteredBooks.length}
+          itemsPerPage={booksPerPage}
+          current={currentPage}
+          onChange={setCurrentPage}
+        />
+      </div>
     </div>
   );
 }
